@@ -274,6 +274,98 @@ To permanently change the default mode, edit `vim.o.background` (set to `'dark'`
 
 ---
 
+## tmux
+
+tmux is the **outer** layer: nvim runs in one pane, Claude and shells in sibling
+panes. Config lives in `~/.config/tmux/tmux.conf`. The point of the setup is that
+one set of keys works regardless of whether nvim or tmux owns what you are looking
+at.
+
+### Shared keys — these cross the nvim/tmux boundary
+
+| Key | Action |
+|-----|--------|
+| `<C-h>` / `<C-l>` | Move focus left / right — nvim split *or* tmux pane, whichever applies |
+| `<C-j>` / `<C-k>` | Move focus down / up, same |
+| `<C-\>` | Jump to the previously focused split / pane |
+| `<M-h>` / `<M-l>` | Shrink / grow width (nvim window if focused, else tmux pane) |
+| `<M-j>` / `<M-k>` | Grow / shrink height, same |
+
+Navigation is seamless: tmux checks whether the focused pane is running vim/nvim
+and either forwards the keystroke or switches panes itself. Resize uses the same
+keys but does *not* cross the boundary — it resizes whichever thing has focus.
+
+`<M-...>` needs the left Option key to act as Meta, which is why
+`send_composed_key_when_left_alt_is_pressed = false` is set in `~/.wezterm.lua`.
+The right Option key still types accented characters. If Option ever misbehaves,
+`<prefix> H/J/K/L` resizes too and is repeatable (hold the last key).
+
+### The prefix is `C-x`
+
+`C-x` is a prefix key in a lot of places, and tmux takes it globally. **`C-x C-x`
+sends one literal `C-x`** to the focused pane, which recovers every one of these:
+
+| Lost to tmux | Get it back with |
+|--------------|------------------|
+| nvim `<C-x>` — decrement number | `C-x C-x` |
+| nvim insert `<C-x>` — completion sub-mode | `C-x C-x` then `<C-f>` / `<C-l>` / `<C-o>` |
+| NvimTree `<C-x>` — open in horizontal split | `C-x C-x` |
+| Neogit `<C-x>` — open in horizontal split | `C-x C-x` |
+| Diffview `g<C-x>` — cycle layouts | `g` then `C-x C-x` |
+| bash `C-x C-e` (edit command in `$EDITOR`), `C-x C-x`, macros, glob | `C-x C-x` then the second key |
+
+Navigation also claims `C-l`, so the shell loses clear-screen. `<prefix> C-l`
+clears instead.
+
+### tmux keys
+
+| Key | Action |
+|-----|--------|
+| `<prefix> \|` | Split side by side (like `:vsplit`) |
+| `<prefix> -` | Split stacked (like `:split`) |
+| `<prefix> c` | New window (opens in the current pane's directory) |
+| `<prefix> z` | Zoom / unzoom the focused pane — the tmux answer to `<C-w>o` |
+| `<prefix> d` | Detach (session keeps running) |
+| `<prefix> r` | Reload `tmux.conf` |
+| `<prefix> [` | Enter copy mode |
+| `<prefix> ?` | List all key bindings |
+
+Splits and new windows inherit the current pane's directory.
+
+### Copy mode (vi keys)
+
+`<prefix> [` enters copy mode, where motions are vi-style:
+
+| Key | Action |
+|-----|--------|
+| `k` / `j`, `<C-b>` / `<C-f>`, `g` / `G` | Move, page, top / bottom |
+| `/pattern` , `?pattern` | Search forward / backward, `n` / `N` to repeat |
+| `v` | Start selection (`<C-v>` toggles block select) |
+| `y` | Yank to the **macOS clipboard** and exit |
+| `<Esc>` or `q` | Leave copy mode |
+
+This is now how you read back through Claude's output — scroll history is 100000
+lines, and searching with `/` beats scrolling. The nvim `<PageUp>` trick in
+**Terminal Buffers** above still applies to terminal buffers opened *inside* nvim,
+which under tmux you mostly will not need.
+
+Yanking in nvim also reaches the macOS clipboard: `allow-passthrough on` plus
+`set-clipboard on` let nvim's OSC 52 escapes travel out through tmux to WezTerm.
+tmux's own copy-mode selections go through `pbcopy` instead. Two separate paths,
+both configured.
+
+### Why nvim does not map `<C-h/j/k/l>`
+
+`init.lua` deliberately does *not* set those keys. `vim-tmux-navigator` claims
+them and loads after `init.lua`, so anything set there is silently overridden —
+which was in fact the case for a long time. Use `:TmuxNavigateLeft` and friends
+if you need them from a command.
+
+Also: nvim no longer opens a terminal buffer on startup when `$TMUX` is set,
+since shells live in sibling panes. Outside tmux the old behaviour stands.
+
+---
+
 ## Git Workflow (CLI + Diffview)
 
 Staging, committing and pushing happen on the **command line**. Neovim's job is to

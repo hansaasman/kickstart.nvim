@@ -188,10 +188,11 @@ vim.o.termsync = false
 -- See `:help 'confirm'`
 vim.o.confirm = true
 
--- Open a terminal automatically on startup
+-- Open a terminal automatically on startup -- but not under tmux, where
+-- shells and Claude live in sibling panes and a terminal buffer is redundant.
 vim.api.nvim_create_autocmd('VimEnter', {
   callback = function()
-    if vim.fn.argc() == 0 then
+    if vim.fn.argc() == 0 and vim.env.TMUX == nil then
       vim.cmd.terminal()
     end
   end,
@@ -259,14 +260,18 @@ vim.keymap.set('n', '<right>', '<cmd>echo "Use l to move!!"<CR>')
 vim.keymap.set('n', '<up>', '<cmd>echo "Use k to move!!"<CR>')
 vim.keymap.set('n', '<down>', '<cmd>echo "Use j to move!!"<CR>')
 
--- Keybinds to make split navigation easier.
---  Use CTRL+<hjkl> to switch between windows
---
---  See `:help wincmd` for a list of all window commands
-vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
-vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
-vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
-vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
+-- Split/pane navigation is <C-h/j/k/l>, but it is NOT mapped here: the
+-- vim-tmux-navigator plugin (see lazy.setup below) owns those keys and loads
+-- after this file, so anything set here would just be overridden. The plugin
+-- moves between nvim splits and tmux panes with the same keystrokes.
+--  See `:help wincmd` for a list of all window commands.
+
+-- Resize the current window. Same keys resize a tmux pane when nvim is not
+-- focused (see ~/.config/tmux/tmux.conf), so the muscle memory carries over.
+vim.keymap.set('n', '<M-h>', '<cmd>vertical resize -2<cr>', { desc = 'Shrink window left' })
+vim.keymap.set('n', '<M-l>', '<cmd>vertical resize +2<cr>', { desc = 'Grow window right' })
+vim.keymap.set('n', '<M-j>', '<cmd>resize +2<cr>', { desc = 'Grow window down' })
+vim.keymap.set('n', '<M-k>', '<cmd>resize -2<cr>', { desc = 'Shrink window up' })
 
 -- NOTE: Some terminals have colliding keymaps or are not able to send distinct keycodes
 -- vim.keymap.set("n", "<C-S-h>", "<C-w>H", { desc = "Move window to the left" })
