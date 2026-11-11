@@ -231,13 +231,25 @@ vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 -- Diagnostic keymaps
 vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
 
+-- Toggle light/dark and propagate it outward. WezTerm watches the theme file
+-- (see ~/.wezterm.lua) and reloads its colorscheme when this writes it; tmux's
+-- status bar uses bg=default, so it follows WezTerm automatically. One keypress
+-- themes all three layers.
+local theme_file = vim.fn.expand '~/.config/wezterm/theme'
+
 vim.keymap.set('n', '<leader>tl', function()
-  if vim.o.background == 'dark' then
-    vim.o.background = 'light'
-  else
-    vim.o.background = 'dark'
+  local next_bg = vim.o.background == 'dark' and 'light' or 'dark'
+  vim.o.background = next_bg
+  -- Best effort: a missing directory or unwritable file must not break the
+  -- in-editor toggle, which is the part that always has to work.
+  local ok, err = pcall(function()
+    vim.fn.mkdir(vim.fn.fnamemodify(theme_file, ':h'), 'p')
+    vim.fn.writefile({ next_bg }, theme_file)
+  end)
+  if not ok then
+    vim.notify('theme: nvim switched, but could not notify WezTerm: ' .. tostring(err), vim.log.levels.WARN)
   end
-end, { desc = '[T]oggle [L]ight/dark mode' })
+end, { desc = '[T]oggle [L]ight/dark mode (nvim + WezTerm + tmux)' })
 
 -- Exit terminal mode in the builtin terminal with a shortcut that is a bit easier
 -- for people to discover. Otherwise, you normally need to press <C-\><C-n>, which
