@@ -41,6 +41,43 @@
 
 ---
 
+## Terminal Buffers (Claude, shells)
+
+A terminal buffer has two modes, and this is the thing that trips people up:
+in **terminal mode** every keypress is forwarded to the program running inside
+(Claude, bash, ...), so nvim's own scroll and navigation keys never fire. To read
+back through output you have to leave terminal mode first.
+
+| Key | Mode | Action |
+|-----|------|--------|
+| `<PageUp>` | terminal | **Leave terminal mode and scroll back one page** — the one to remember |
+| `jk` | terminal | Leave terminal mode (cursor stays put) |
+| `<Esc><Esc>` | terminal | Leave terminal mode |
+| `<C-\><C-n>` | terminal | Leave terminal mode (the built-in, always works) |
+| `<C-\><C-t>` | terminal | Leave terminal mode and jump to the last-accessed tab |
+| `i` / `a` | normal | Resume terminal mode (jumps back to the bottom) |
+
+Once you are out of terminal mode the buffer is just text, so everything works:
+
+| Key | Action |
+|-----|--------|
+| `<C-b>` / `<C-f>` | Page up / down |
+| `<C-u>` / `<C-d>` | Half page up / down |
+| `k` / `j`, `gg` / `G` | Line up / down, top / bottom |
+| `/pattern` , `?pattern` | Search the output — far faster than scrolling to find something |
+| `n` / `N` | Next / previous match |
+| `yy`, `v` + `y` | Yank output to a register |
+| `:w /tmp/out.txt` | Dump the whole buffer, scrollback included, to a file |
+
+**Scrollback length:** `scrollback` is set to 100000 lines, the maximum nvim allows
+(the default is 10000). Lines beyond that are dropped from the top.
+
+**Caveat:** scrollback lines that are off-screen are not reflowed when the terminal
+is resized horizontally, so resizing the split mid-session can leave older output
+looking ragged.
+
+---
+
 ## Tabs
 
 | Key / Command | Description |
@@ -49,6 +86,7 @@
 | `:tabnew <file>` | Open file in a new tab |
 | `:tabedit <file>` | Same as `:tabnew <file>` |
 | `gt` / `gT` | Next / previous tab |
+| `g<Tab>` | Go to the **last-accessed** tab (toggle back and forth) |
 | `{N}gt` | Go to tab number N (1-indexed) |
 | `:tabclose` (`:tabc`) | Close current tab |
 | `:tabonly` (`:tabo`) | Close all other tabs |
@@ -57,6 +95,8 @@
 | `:tabmove` | Move tab to the end |
 | `<C-w>T` | Move current window to a new tab |
 | `:tabs` | List all tabs and their windows |
+
+**Terminal mode:** `gt` and `g<Tab>` are normal-mode keys, so they do not work while the cursor is in a terminal buffer. Either press `jk` / `<Esc><Esc>` first, or use `<C-\><C-t>`, which leaves terminal mode and jumps to the last-accessed tab in one step.
 
 **Tabs vs buffers vs windows:** A *buffer* is a file loaded in memory. A *window* is a viewport into a buffer (splits create multiple windows). A *tab* is a collection of windows — think of it as a workspace/layout, not a file. You can have the same buffer visible in multiple tabs.
 
@@ -231,6 +271,89 @@ To permanently change the default mode, edit `vim.o.background` (set to `'dark'`
 | `sd'` | Delete surrounding quotes |
 | `sr)'` | Replace surround `)` with `'` |
 | `va)` / `vi)` | Select around/inside parens |
+
+---
+
+## Git Workflow (CLI + Diffview)
+
+Staging, committing and pushing happen on the **command line**. Neovim's job is to
+*show* you the repo. Three tools, three altitudes:
+
+| Tool | Question it answers | Scope |
+|------|---------------------|-------|
+| gitsigns | "what did I just change on this line?" | current buffer, inline |
+| Diffview | "what does this whole change look like?" | repo-wide, side-by-side |
+| Neogit | "what's the state of the repo?" | overview + launcher |
+
+### Keybindings (`<leader>g`)
+
+| Key | Action |
+|-----|--------|
+| `<leader>gg` | Neogit status dashboard |
+| `<leader>gd` | Diff uncommitted (working tree vs index) |
+| `<leader>gD` | Diff everything uncommitted vs last commit |
+| `<leader>gb` | Review current branch, PR-style (`origin/master...HEAD`) |
+| `<leader>gh` | History of the current file |
+| `<leader>gH` | History of the current branch |
+| `<leader>gq` | Close Diffview |
+
+### The loop
+
+1. `<leader>gg` — open Neogit in its own tab and leave it there.
+2. Read the inline diff with `<Tab>` to expand, or press `d` for a Diffview
+   side-by-side. Use `1`/`2`/`3`/`4` to set fold depth for a quick overview.
+3. `g<Tab>` back to your code, fix things.
+4. In a terminal split: `git add -p`, `git commit`, `git push`.
+5. `g<Tab>` to Neogit — it has already refreshed.
+
+Step 5 works because the `filewatcher` integration is enabled at a 1s interval, so
+the status buffer repaints itself after any command-line git operation. You get a
+live view of staged/unstaged without ever using Neogit's own staging keys.
+
+### Diffview with revisions
+
+This is where Diffview earns its place — `:DiffviewOpen` takes any git revision:
+
+```vim
+:DiffviewOpen                      " uncommitted: working tree vs index, with a
+                                   " separate 'Staged changes' section in the panel
+:DiffviewOpen HEAD                 " all uncommitted work as one diff vs last commit
+:DiffviewOpen origin/master...HEAD " review a whole branch, PR-style (merge-base)
+:DiffviewOpen master..other-branch " compare two branches
+:DiffviewOpen HEAD~3               " the last three commits
+:DiffviewOpen -- lua/custom        " scope to paths
+:DiffviewFileHistory %             " this file's history, commit by commit
+:DiffviewFileHistory               " whole branch history
+:DiffviewClose
+```
+
+### Inside Diffview
+
+| Key | Action |
+|-----|--------|
+| `<Tab>` / `<S-Tab>` | Next / previous file — works in the panel *and* in the diff |
+| `[F` / `]F` | First / last file |
+| `<leader>e` / `<leader>b` | Focus / toggle the file panel |
+| `gf` | Open the real file in the previous tab |
+| `<C-w>gf` | Open the real file in a new tab |
+| `<C-w><C-f>` | Open the real file in a split |
+| `g<C-x>` | Cycle layouts (side-by-side and others) |
+| `L` | Commit log for the selected entry |
+| `i` | Toggle list / tree view in the panel |
+| `zR` / `zM` | Expand / collapse all folds |
+| `[x` / `]x` | Previous / next merge conflict |
+| `<leader>co` / `<leader>ct` / `<leader>cb` | Choose OURS / THEIRS / BASE for a conflict |
+| `-` or `s` | Stage / unstage — ignore these, staging happens on the CLI |
+
+Note: `<leader>b` is the DAP breakpoint toggle globally, but inside Diffview buffers
+it is remapped buffer-locally to toggle the file panel.
+
+### Inline, while editing
+
+No need to leave the buffer for small checks — see **Git Hunks** above:
+`]c` / `[c` to jump between changes, `<leader>hp` to preview a hunk,
+`<leader>hd` to diff against the index, `<leader>hD` against the last commit,
+`<leader>tb` for inline blame.
 
 ---
 

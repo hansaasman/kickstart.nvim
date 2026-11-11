@@ -106,6 +106,10 @@ vim.o.relativenumber = true
 -- Enable mouse mode, can be useful for resizing splits for example!
 vim.o.mouse = 'a'
 
+-- Keep the maximum amount of terminal scrollback (default is 10000, max is 100000).
+-- Long Claude/shell sessions otherwise get truncated at the top.
+vim.o.scrollback = 100000
+
 -- Don't show the mode, since it's already in the status line
 vim.o.showmode = false
 
@@ -243,6 +247,12 @@ end, { desc = '[T]oggle [L]ight/dark mode' })
 vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
 vim.keymap.set('t', 'jk', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
 
+-- Scroll back through terminal output (Claude, shells). In terminal mode every
+-- key is forwarded to the running program, so you have to leave terminal mode
+-- first -- this does both in one press. Once you are out, all the normal motions
+-- work (<C-u>, <C-b>, k, G, /pattern); press `i` or `a` to resume the terminal.
+vim.keymap.set('t', '<PageUp>', '<C-\\><C-n><C-b>', { desc = 'Terminal: scroll back' })
+
 -- TIP: Disable arrow keys in normal mode
 vim.keymap.set('n', '<left>', '<cmd>echo "Use h to move!!"<CR>')
 vim.keymap.set('n', '<right>', '<cmd>echo "Use l to move!!"<CR>')
@@ -263,6 +273,25 @@ vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper win
 -- vim.keymap.set("n", "<C-S-l>", "<C-w>L", { desc = "Move window to the right" })
 -- vim.keymap.set("n", "<C-S-j>", "<C-w>J", { desc = "Move window to the lower" })
 -- vim.keymap.set("n", "<C-S-k>", "<C-w>K", { desc = "Move window to the upper" })
+
+
+-- Tab navigation.
+--  Neogit and Diffview each open in their own tab, so these get used a lot.
+--  `g<Tab>` (built in) jumps to the last-accessed tab, but it does not work in
+--  terminal mode -- this gives you the same thing from a terminal buffer without
+--  having to leave terminal mode first.
+vim.keymap.set('t', '<C-\\><C-t>', '<C-\\><C-n>g<Tab>', { desc = 'Go to last-accessed tab' })
+
+-- [[ Git ]]
+--  Staging, committing and pushing happen on the command line; these are for
+--  *looking* at the repo. See KEYBINDINGS.md for the full workflow.
+vim.keymap.set('n', '<leader>gg', '<cmd>Neogit<cr>', { desc = '[G]it: status dashboard' })
+vim.keymap.set('n', '<leader>gd', '<cmd>DiffviewOpen<cr>', { desc = '[G]it: [d]iff uncommitted' })
+vim.keymap.set('n', '<leader>gD', '<cmd>DiffviewOpen HEAD<cr>', { desc = '[G]it: [D]iff vs last commit' })
+vim.keymap.set('n', '<leader>gb', '<cmd>DiffviewOpen origin/master...HEAD<cr>', { desc = '[G]it: review [b]ranch vs origin/master' })
+vim.keymap.set('n', '<leader>gh', '<cmd>DiffviewFileHistory %<cr>', { desc = '[G]it: this file [h]istory' })
+vim.keymap.set('n', '<leader>gH', '<cmd>DiffviewFileHistory<cr>', { desc = '[G]it: branch [H]istory' })
+vim.keymap.set('n', '<leader>gq', '<cmd>DiffviewClose<cr>', { desc = '[G]it: [q]uit diffview' })
 
 -- [[ Basic Autocommands ]]
 --  See `:help lua-guide-autocommands`
