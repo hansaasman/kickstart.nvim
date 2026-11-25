@@ -2,7 +2,8 @@ return {
   'NeogitOrg/neogit',
   dependencies = {
     'nvim-lua/plenary.nvim',
-    'sindrets/diffview.nvim',
+    -- use_icons = false because nvim-web-devicons is disabled (vim.g.have_nerd_font = false)
+    { 'sindrets/diffview.nvim', opts = { use_icons = false } },
     'nvim-telescope/telescope.nvim',
   },
   config = function()

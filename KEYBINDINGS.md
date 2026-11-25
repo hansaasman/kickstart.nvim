@@ -159,20 +159,6 @@ looking ragged.
 
 ---
 
-## Debugging (DAP)
-
-| Key | Description |
-|-----|-------------|
-| `<F5>` | Start / Continue |
-| `<F1>` | Step into |
-| `<F2>` | Step over |
-| `<F3>` | Step out |
-| `<F7>` | Toggle debug UI |
-| `<leader>b` | Toggle breakpoint |
-| `<leader>B` | Set conditional breakpoint |
-
----
-
 ## File Tree (NvimTree)
 
 Toggle the tree with `<leader>n`. Press `?` inside the tree to see all keybindings.
@@ -633,14 +619,13 @@ This runs `git push gerrit HEAD:refs/for/master` under the hood.
 
 - **LSP:** pyright (type checking, go-to-definition) + ruff (linting, formatting, import sorting)
 - **Formatter:** ruff (fix + format, replaces black/isort)
-- **Debugger:** debugpy (Launch file, FastAPI, FastAPI+SSL configs)
 
 ### Verifying the Setup
 
 | Command | What it shows |
 |---------|---------------|
 | `:LspInfo` | Active LSP clients — should show `pyright` and `ruff` attached |
-| `:Mason` | Mason package manager — `pyright`, `ruff`, `debugpy` should be installed |
+| `:Mason` | Mason package manager — `pyright` and `ruff` should be installed |
 | `:lua vim.diagnostic.setloclist()` | All diagnostics in a location list |
 | `:lua print(vim.inspect(vim.lsp.get_clients()))` | Full details of all active LSP clients |
 
@@ -667,20 +652,3 @@ This runs `git push gerrit HEAD:refs/for/master` under the hood.
 |---------------|--------|
 | `<leader>f` | Format buffer (runs ruff fix + ruff format) |
 | `:lua require("conform").format()` | Same, explicit call |
-
-### Debugging
-
-| Key | Action |
-|-----|--------|
-| `<F5>` | Start / continue debugging |
-| `<F1>` | Step into |
-| `<F2>` | Step over |
-| `<F3>` | Step out |
-| `<F7>` | Toggle DAP UI |
-| `<leader>b` | Toggle breakpoint |
-| `<leader>B` | Set conditional breakpoint |
-
-Three debug configurations are available (select with `<F5>`):
-1. **Launch file** — runs the current Python file
-2. **FastAPI (Poetry)** — runs uvicorn with SSL on port 8001
-3. **FastAPI (No SSL)** — runs uvicorn on port 8000
